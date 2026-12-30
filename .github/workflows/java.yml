@@ -8,10 +8,14 @@ on:
     branches:
       - main
   pull_request:
+  # 夜间主架构（Apple Silicon）回归：日常 PR/push 的 macOS 测试走独立 Intel 池
+  # macos-15-intel；每日 schedule 只在 macos-26（arm64）重跑 macos-tests。
+  schedule:
+    - cron: "17 22 * * *"
 
 # P1-C3: 同一 ref 的旧 run 直接取消，避免 push 刷新时 2× 矩阵叠加跑
 concurrency:
-  group: java-${{ github.ref }}
+  group: java-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
 
 permissions:
@@ -19,6 +23,7 @@ permissions:
 
 jobs:
   lint:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -31,6 +36,7 @@ jobs:
       - name: Run ktlint and detekt
         run: bash tools/ci-retry.sh java/gradlew -p java ktlintCheck detekt --no-daemon
   ubuntu-tests:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -84,6 +90,7 @@ jobs:
           slug: OrzMC/OrzMCBackup
           fail_ci_if_error: true
   windows-tests:
+    if: github.event_name != 'schedule'
     runs-on: windows-latest
     strategy:
       fail-fast: false
@@ -110,7 +117,8 @@ jobs:
             java/core/build/reports/tests/
             app/build/reports/tests/
   macos-tests:
-    runs-on: macos-latest
+    # 日常 PR/push 用独立 Intel 池 macos-15-intel；schedule 回主架构 macos-26。
+    runs-on: ${{ github.event_name == 'schedule' && 'macos-26' || 'macos-15-intel' }}
     strategy:
       fail-fast: false
       matrix:

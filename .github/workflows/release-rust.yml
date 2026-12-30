@@ -8,6 +8,14 @@ on:
   # 对应父仓库 AGENTS「发版前必跑 dry-run」。
   workflow_dispatch:
     inputs:
+      macos_runner:
+        description: "macOS 构建 runner（默认主架构稳定标签 macos-26；容量应急可切 macos-15）"
+        required: false
+        type: choice
+        default: macos-26
+        options:
+          - macos-26
+          - macos-15
       mode:
         description: 'build-only = 构建 6 平台产物（不发布）；homebrew = 只回填/修复 formula'
         type: choice
@@ -74,13 +82,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # macOS：macos-latest 为 arm64 原生，x86_64 走交叉编译
+          # macOS：显式钉主架构稳定标签 macos-26（arm64 原生），x86_64 走交叉编译；
+          # 可用 workflow_dispatch 的 macos_runner 输入临时切 macos-15。
           - target: aarch64-apple-darwin
-            os: macos-latest
+            os: ${{ inputs.macos_runner || 'macos-26' }}
             exe: ""
             archive_ext: tar.gz
           - target: x86_64-apple-darwin
-            os: macos-latest
+            os: ${{ inputs.macos_runner || 'macos-26' }}
             exe: ""
             archive_ext: tar.gz
           # Linux：x86_64 原生，aarch64 走交叉编译（需要 gcc-aarch64-linux-gnu）

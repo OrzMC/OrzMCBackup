@@ -154,7 +154,7 @@ Java 域两个模块：`java/core`（库）与 `java/app`（CLI 入口）。`app
 
 - 代码风格：ktlint（含 `--format` 自动修复）+ `.editorconfig` 统一；detekt（`java/detekt.yml`）静态分析
 - 覆盖率门槛：core **≥75%**、app **≥50%**（`koverVerify` 已绑定 `check`，`java/gradlew -p java check` 不达标即失败，CI 强制）
-- CI 矩阵：JDK 17/21/25 × Ubuntu/macOS/Windows（`.github/workflows/java.yml`）；lint/coverage 用 JDK 25；
+- CI 矩阵：日常 macOS 测试 `macos-15-intel` + 每日 schedule `macos-26`（arm64），其余平台为 JDK 17/21 × Ubuntu/Windows（`.github/workflows/java.yml`）；lint/coverage 用 JDK 25；runner 策略见 [`docs/ci-runners.md`](docs/ci-runners.md)；
   Rust 域并行跑 fmt/clippy/`cargo check --locked`/test（`.github/workflows/rust.yml`）；
   跨域一致性门禁 `.github/workflows/conformance.yml`（`scripts/conformance.sh all`，红即阻断合并）；
   发布工作流 `release-java-lib.yml` / `release-java-app.yml`（tag `java-v*`）用 **Temurin 21**，产物目标 Java 17

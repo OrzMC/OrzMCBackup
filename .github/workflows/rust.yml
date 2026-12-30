@@ -8,12 +8,16 @@ on:
     branches:
       - main
   pull_request:
+  # 夜间主架构（Apple Silicon）回归：日常 PR/push 的 macOS 走 macos-15-intel，
+  # 每日 schedule 在 macos-26（arm64）完整重跑。
+  schedule:
+    - cron: "23 22 * * *"
 
 permissions:
   contents: read
 
 concurrency:
-  group: rust-${{ github.ref }}
+  group: rust-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
 
 defaults:
@@ -25,7 +29,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        include:
+          - os: ubuntu-latest
+          - os: ${{ github.event_name == 'schedule' && 'macos-26' || 'macos-15-intel' }}
+          - os: windows-latest
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
